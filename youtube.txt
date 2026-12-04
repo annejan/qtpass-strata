@@ -5,20 +5,20 @@ Thumbnail: thumbnail_16x9.jpg (1280x720)
 TITLE (pick one, all under 100 characters)
 QtPass: Twelve Years in Stone (4K)
 Twelve Years in Stone: the git history of QtPass as a canyon (4K)
-5,247 commits, carved in rock: the history of QtPass (4K)
+5,554 commits, carved in rock: the history of QtPass (4K)
 
 DESCRIPTION
 Twelve years of QtPass, the open-source GUI for pass, the standard Unix password manager, as a canyon wall.
 
-Every layer of rock is one month of code. Left to right is time. A glowing front, "now", lays the rock down as it moves. Behind it, each layer is only as thick as the code from that month that still survives, so the old walls wear down as new work rewrites them. A faint high-water line shows where they once stood.
+Every layer of rock is one month of work: the code in the sandstone of its year, the tests as green malachite on top of it, and forms, build files and docs as a tint in between. Left to right is time. A glowing front, "now", lays the rock down as it moves. Behind it, each layer is only as thick as the code from that month that still survives, so the old walls wear down as new work rewrites them. A faint high-water line shows where they once stood.
 
-Sparks are commits, coloured by author. Beacons are releases. The red fault in the 2017 rock is QtPass's one CVE, CVE-2017-18021: passwords from the built-in generator were predictable until v1.2.1 sealed it in January 2018. The river of light is the translations, from 1 language to 64, with a tributary wherever new ones joined. The quiet years pass by night. Then 2026 erupts: 2,306 commits, 44% of all history, and 61% of the older code rewritten.
+Sparks are commits, coloured by author. Beacons are releases, and each release's name stays raised in the rock where it was struck. The red fault in the 2017 rock is QtPass's one CVE, CVE-2017-18021: passwords from the built-in generator were predictable until v1.2.1 sealed it in January 2018. The river of light is the translations, from 1 language to 64, with a tributary wherever new ones joined. The quiet years pass by night. Then 2026 erupts: 2,613 commits, 47% of all history, 56% of the older code rewritten, and 60,607 lines of tests to hold 39,366 lines of source.
 
-5,247 commits · 180 contributors · 64 languages · 72,701 lines of code, still cooling.
+5,554 commits · 181 contributors · 64 languages · 114,120 lines, still cooling.
 
 Watch in 4K for the detail in the rock.
 
-QtPass 2.0.0-rc3 is out: https://github.com/IJHack/QtPass/releases/tag/v2.0.0-rc3
+QtPass 2.0.0-rc4 is out: https://github.com/IJHack/QtPass/releases/tag/v2.0.0-rc4
 Website: https://qtpass.org
 Source: https://github.com/IJHack/QtPass
 Translate QtPass: https://hosted.weblate.org/projects/qtpass/qtpass/
@@ -32,9 +32,11 @@ CHAPTERS
 0:07 2014
 0:11 2015: v1.0.0
 0:19 2016–2020
+0:27 What the rock is made of
 0:33 2021–2025: the quiet years
 0:41 2026
 0:53 The past, rewritten
+1:01 Held by tests
 1:09 The present
 1:31 Twelve years in stone
 
@@ -53,8 +55,8 @@ License: Standard YouTube License or Creative Commons (your call)
 End screen: link to qtpass.org or the release (only if you link a website in your channel settings)
 
 PINNED COMMENT
-How to read it: left to right is time, every layer is a month of code, and its thickness is how much of that month's code survives today. That is why the old walls wear down when 2026 arrives. Get QtPass 2.0.0-rc3: https://github.com/IJHack/QtPass/releases/tag/v2.0.0-rc3
+How to read it: left to right is time, every layer is a month of code, and its thickness is how much of that month's work survives today. Green rock is tests. That is why the old walls wear down when 2026 arrives. Get QtPass 2.0.0-rc4: https://github.com/IJHack/QtPass/releases/tag/v2.0.0-rc4
 
 SHORT POST (Mastodon and similar)
-Twelve years of #QtPass as a canyon, now in 4K: every layer is a month of code, worn down as it gets rewritten. 2026 erupts. 5,247 commits, 180 contributors, 64 languages. #FOSS #Blender #dataviz
+Twelve years of #QtPass as a canyon, now in 4K: every layer is a month of code, worn down as it gets rewritten. 2026 erupts. 5,554 commits, 181 contributors, 64 languages. #FOSS #Blender #dataviz
 https://youtu.be/1SwmYHVMlYA

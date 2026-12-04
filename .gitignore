@@ -12,3 +12,6 @@ __pycache__/
 # not used by the pipeline; domains are contributors' email domains
 data/*/domains.json
 data/*/analyze.log
+# of every kind's run only the cohorts are used
+data/kinds/*/*
+!data/kinds/*/cohorts.json

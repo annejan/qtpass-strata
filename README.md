@@ -6,14 +6,17 @@ All three films in one world: https://youtu.be/R2otmal-P-A (4K, 3:12, code in [q
 
 Twelve years of QtPass history as a canyon wall. Left to right is time:
 3 m per calendar year plus 40 m spread over all commits, so busy months get
-room. Each layer of rock is the code written in one month (git-of-theseus
-cohorts, translations excluded).
+room. Each layer of rock is what was written in one month (git-of-theseus
+cohorts, translations excluded). The code keeps the sandstone of its year,
+the tests are green malachite on top of it, and the forms, build files and
+docs are a tint in between.
 
 A glowing front, "now", travels along the wall and lays the rock down.
 Behind it every layer is as thick as that month's code that still survives
 _now_, so the old walls wear down as 2026 rewrites them; a faint high-water
 line shows where they once stood. Commits are sparks at the front, coloured
-by author; releases are beacons; the one CVE (CVE-2017-18021) is a red
+by author; releases are beacons, and their names stay raised in the rock;
+the one CVE (CVE-2017-18021) is a red
 fault that v1.2.1 seals; the languages are a river of light at the
 foot of the wall, with a tributary wherever new ones joined. 2014–2015 by
 day, the quiet years by night, and 2026 as an eruption. The film ends on a
@@ -21,6 +24,8 @@ side view where the canyon is the survival chart.
 
 ## Files
 
+- `kinds.py`: the kinds of file (source, forms, build & CI, docs, tests) and
+  one git-of-theseus run for each
 - `prep.py`: cohorts, commits, locales and stats into `scene_data.json`
 - `timeline.py`: the one clock (cursor, camera path, title times) shared by
   the scene, the cards and the sound
@@ -35,8 +40,7 @@ side view where the canyon is the survival chart.
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install git-of-theseus
-.venv/bin/git-of-theseus-analyze --branch main --interval 604800 \
-  --cohortfm '%Y-%m' --ignore 'localization/**' --outdir data/monthly ~/Projects/QtPass
+python3 kinds.py ~/Projects/QtPass main           # -> data/kinds/*/cohorts.json
 git -C ~/Projects/QtPass log --format=%ct refs/heads/main -- > data/commit_times.txt
 git -C ~/Projects/QtPass log --use-mailmap --format='%ct%x09%aN' refs/heads/main -- \
   > data/commits.tsv

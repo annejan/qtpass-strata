@@ -41,7 +41,7 @@ TS = np.array(DATA["ts"])
 YM = np.array(DATA["ym"])  # (cohort, sample) metres
 BORN = np.array(DATA["born_x"])
 END = np.array(DATA["end_x"])
-STATIC_TOP = np.array([c["tops"][-1] for c in COLS])
+STATIC_TOP = np.array([c["top"] for c in COLS])
 PR = 28  # plateau rows, front to back (the present face uses the same)
 FJ = (np.arange(PR + 1) / PR) ** 1.7  # depth fraction of each row
 
@@ -214,11 +214,7 @@ class Plateau:
 
 
 def top_band(k):
-    tops = COLS[k]["tops"]
-    for c in range(len(BANDS) - 1, -1, -1):
-        if tops[c] - (tops[c - 1] if c else 0) > 1e-4:
-            return BANDS[c]
-    return BANDS[0]
+    return BANDS[COLS[k]["band"]]
 
 
 class Cap:
@@ -909,9 +905,8 @@ def beacon_material(name):
 
 
 def build_releases(river):
-    """A beacon, a flash of light and a name at the foot of the wall for
-    every release, lit as the front passes it."""
-    tag_mat = simple_material("Tag", (0.9, 0.8, 0.55), 0.4, (1.0, 0.78, 0.45), 2.5)
+    """A beacon and a flash of light for every release, lit as the front
+    passes it."""
     for t in TAGS:
         x, top = t["x"], t["top"]
         f0 = TL.frame_of_x(x)
@@ -938,15 +933,73 @@ def build_releases(river):
                      (f0 + 6 * FPS, 0)):
             ld.energy = v
             ld.keyframe_insert("energy", frame=f)
-        # on the wall face at half height, where the camera is looking; it
-        # leaves again before the wall wears down beneath it
-        size = min(max(top * 0.055, 0.13), 0.9)
-        z = max(top * 0.45, 0.1)
-        txt = add_text(t["name"], (x, -0.95 - size * 0.3, z), size, tag_mat)
-        for f, s in ((f0 - 1, 0.001), (f0 + 8, 1.0), (f0 + 5 * FPS, 1.0),
-                     (f0 + 6 * FPS, 0.001)):
-            txt.scale = (s, s, s)
-            txt.keyframe_insert("scale", frame=f)
+
+
+class Embossed:
+    """The release names, raised out of the rock where the front laid them
+    down: letters that follow the cliff's relief and wear down with it.
+    Each one glows as it is struck, then cools to stone."""
+    EXTRUDE = 0.05
+    LEVELS = (0.5, 0.28, 0.72)  # of the wall's height; neighbours alternate
+
+    def __init__(self, wall):
+        self.wall = wall
+        self.items = []
+        font = bpy.data.fonts.load(LATO.replace("Light", "Regular"),
+                                   check_existing=True)
+        dg = bpy.context.evaluated_depsgraph_get()
+        for i, t in enumerate(TAGS):
+            cu = bpy.data.curves.new("emboss", "FONT")
+            cu.body, cu.size, cu.font = t["name"], 1.0, font
+            cu.extrude, cu.align_x = self.EXTRUDE, "RIGHT"
+            tmp = bpy.data.objects.new("emboss", cu)
+            bpy.context.scene.collection.objects.link(tmp)
+            dg.update()
+            me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+            bpy.data.objects.remove(tmp)
+            bpy.data.curves.remove(cu)
+            me.name = "Emboss " + t["name"]
+            local = np.zeros(len(me.vertices) * 3, dtype=np.float32)
+            me.vertices.foreach_get("co", local)
+            local = local.reshape(-1, 3)
+            m = simple_material(me.name, (0.78, 0.7, 0.58), 0.8,
+                                (1.0, 0.72, 0.4), 0.0)
+            em = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
+            f0 = TL.frame_of_x(t["x"])
+            for f, v in ((f0, 14.0), (f0 + FPS, 5.0), (f0 + 5 * FPS, 0.5),
+                         (f0 + 9 * FPS, 0.12)):
+                em.default_value = v
+                em.keyframe_insert("default_value", frame=f)
+            me.materials.append(m)
+            ob = bpy.data.objects.new(me.name, me)
+            bpy.context.scene.collection.objects.link(ob)
+            self.items.append((ob, local, t["x"], f0, self.LEVELS[i % 3]))
+
+    def update(self, st, frame):
+        _, hi, _, kc, _ = st
+        top = hi[-1]
+        for ob, local, x, f0, level in self.items:
+            a = frame - f0
+            ob.hide_render = ob.hide_viewport = a < 0
+            if a < 0:
+                continue
+            k1 = min(int(np.searchsorted(XK, x)), kc)
+            size = float(np.clip(0.13 * top[k1], 0.04, 0.8))
+            wx = XK[k1] - 0.25 * size + local[:, 0] * size
+            k = np.clip(np.searchsorted(XK, wx), 0, k1)
+            span = top[k.min():k1 + 1]
+            z = max(float(span.min()) * level - 0.35 * size, 0.02) + local[:, 1] * size
+            y = np.zeros(len(wx))
+            for kk in np.unique(k):
+                sel = k == kk
+                zs, ys = self.wall.front_profile(int(kk))
+                y[sel] = np.interp(z[sel], zs, ys)
+            rise = min(a / 10, 1.0) * 0.16 * size  # out of the rock, as struck
+            y += np.where(local[:, 2] > 0, -rise, 0.04)
+            # mesh x, y, z = wall x, into the rock, up
+            ob.data.vertices.foreach_set(
+                "co", np.stack([wx, y, z], axis=1).astype(np.float32).ravel())
+            ob.data.update()
 
 
 # ---------------------------------------------------------------- light
@@ -1442,10 +1495,12 @@ class Scene:
         self.light = FrontLight()
         self.camera = Camera()
         self.crack = Crack(self.wall)
+        self.emboss = Embossed(self.wall)
 
     def update(self, f):
         st = wall_state(f)
         self.wall.update(st)
+        self.emboss.update(st, f)
         self.plateau.update(st)
         self.front.update(st)
         self.back.update(st)

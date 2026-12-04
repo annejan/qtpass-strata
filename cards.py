@@ -53,13 +53,20 @@ def card(w, h, layout, big, small):
         img.alpha_composite(logo, ((w - lh) // 2, int(h * 0.15)))
         by = int(h * 0.37)
         bx = (w - width_of(d, big, bf, btrack)) / 2
-        sx = (w - width_of(d, small, sf, strack)) / 2
+        sx = (w - width_of(d, small, sf, strack)) / 2  # (never a legend)
         sy = by + int(bsize * 1.35)
     else:
         bx, by = int(w * 0.06), int(h * 0.1)
         sx, sy = bx + int(bsize * 0.04), by + int(bsize * 1.25)
     tracked(d, (bx, by), big, bf, btrack)
-    tracked(d, (sx, sy), small, sf, strack)
+    if isinstance(small, str):
+        tracked(d, (sx, sy), small, sf, strack)
+    else:  # a legend: a chip of each rock and its name
+        for rgb, name in small:
+            box = (sx, sy + ssize * 0.22, sx + ssize * 0.9, sy + ssize * 1.12)
+            d.rounded_rectangle(box, ssize * 0.15, fill=rgb + (255,), outline=INK)
+            sx += ssize * 1.3
+            sx += tracked(d, (sx, sy), name, sf, strack) + ssize * 1.4
     # soft shadow under the type
     alpha = img.getchannel("A").filter(ImageFilter.GaussianBlur(h * 0.006))
     shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))

@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Turn git-of-theseus monthly cohorts into wall geometry data for Blender.
 
-Writes scene_data.json: uniform columns along the time axis, each with the
-cumulative top of every cohort band, plus per-band colours and release tags.
+Writes scene_data.json: one band of rock per month and kind of file (see
+kinds.py) with its colour and its surviving size at every weekly sample,
+uniform columns along the time axis with the wall's final top, and the
+release tags, commits, locales and the numbers for the cards.
 """
 import colorsys
 import json
 import random
 from datetime import datetime
 
+from kinds import KINDS, NAMES
+
 X_PER_YEAR = 3.0  # metres of canyon wall per calendar year
 X_COMMITS = 40.0  # plus metres spread over all commits, by commit count
-Z_PER_LINE = 1 / 2500  # metres of rock per surviving line
+Z_PER_LINE = 1 / 4000  # metres of rock per surviving line
 STEP = 0.05  # column spacing in metres
 START = datetime(2014, 7, 30)
 
@@ -28,7 +32,7 @@ TAGS = [
     ("v1.3.0", "2019-08-20"), ("v1.4.0", "2023-09-17"),
     ("v1.5.0", "2026-03-21"), ("v1.8.0", "2026-09-13"),
     ("v2.0.0-rc1", "2026-09-24"), ("v2.0.0-rc2", "2026-10-05"),
-    ("v2.0.0-rc3", "2026-11-03"),  # tagged 2026-11-05: the present face
+    ("v2.0.0-rc3", "2026-11-05"), ("v2.0.0-rc4", "2026-11-30"),
 ]
 
 
@@ -51,23 +55,57 @@ def hex_rgb(h):
     return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
+# The split that counts is code against tests: the code keeps the year's
+# sandstone, the tests are malachite. The other kinds of file are only a
+# tint on the year's colour, a gradient inside the month's layer.
+# kind: (mineral before 2026, in the volcanic months, how much of it shows)
+KIND_COLOURS = {
+    "forms": ("#9a6a9c", "#6a4672", 0.3),   # amethyst
+    "build": ("#5b7186", "#34465a", 0.35),  # slate
+    "docs": ("#e6dcc6", "#b8b2a6", 0.45),   # chalk, ash
+    "tests": ("#3f8f68", "#3f6238", 0.85),  # malachite, olivine
+}
+BASALT = ["#2a2a2e", "#4b3530", "#5d5853", "#232529", "#6a3a2a", "#3a3836",
+          "#4e4a47", "#1f2024", "#5a2f25", "#454240", "#2e2b2c", "#3b3331"]
+
+
+def colour(kind, y, m, rnd):
+    """A band's rock: sandstone by year (charcoal, scoria and ash in 2026),
+    tinted by the kind of file."""
+    r, g, b = hex_rgb(BASALT[m - 1] if y == 2026 else YEAR_COLOURS[y])
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    l = min(max(l * (1 + (0.09 if m % 2 else -0.07) + rnd.uniform(-0.05, 0.05)), 0), 1)
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    if kind != "source":
+        old, hot, mix = KIND_COLOURS[kind]
+        tint = hex_rgb(hot if y == 2026 else old)
+        k = l / 0.5 if kind == "tests" else 1.0  # tests keep the year's shade
+        r, g, b = (v + (min(t * (0.6 + 0.4 * k), 1) - v) * mix
+                   for v, t in zip((r, g, b), tint))
+    return r, g, b
+
+
 def main():
-    d = json.load(open("data/monthly/cohorts.json"))
-    ts = [datetime.fromisoformat(t) for t in d["ts"]]
+    # One band per month and kind, oldest month at the bottom.
+    ts, months, per_kind = None, None, {}
+    for kind in NAMES:
+        d = json.load(open(f"data/kinds/{kind}/cohorts.json"))
+        labs = [l.rsplit(" ", 1)[1] for l in d["labels"]]  # "2014-07"
+        assert ts in (None, d["ts"]) and months in (None, labs), kind
+        ts, months, per_kind[kind] = d["ts"], labs, d["y"]
+    ts = [datetime.fromisoformat(t) for t in ts]
     xs = [x_of(t) for t in ts]
-    labels = [l.rsplit(" ", 1)[1] for l in d["labels"]]  # "2014-07"
-    ys = d["y"]  # [cohort][sample]
+    labels, kinds, ys = [], [], []  # [band], [band], [band][sample]
+    for c, lab in enumerate(months):
+        for kind in NAMES:
+            if max(per_kind[kind][c]) > 0:
+                labels.append(lab)
+                kinds.append(kind)
+                ys.append(per_kind[kind][c])
     n_c = len(labels)
 
-    # Cumulative tops per sample, oldest cohort at the bottom.
-    cum = []
-    for i in range(len(ts)):
-        acc, tops = 0.0, []
-        for c in range(n_c):
-            acc += ys[c][i] * Z_PER_LINE
-            tops.append(acc)
-        cum.append(tops)
-
+    # The wall's top at every sample, then at every column.
+    cum = [sum(ys[c][i] for c in range(n_c)) * Z_PER_LINE for i in range(len(ts))]
     x0, x1 = xs[0], xs[-1]
     cols = []
     j = 0
@@ -75,39 +113,30 @@ def main():
     while x <= x1 + 1e-9:
         while j + 1 < len(xs) - 1 and xs[j + 1] < x:
             j += 1
-        a, b = xs[j], xs[min(j + 1, len(xs) - 1)]
+        j1 = min(j + 1, len(xs) - 1)
+        a, b = xs[j], xs[j1]
         f = 0.0 if b == a else min(max((x - a) / (b - a), 0.0), 1.0)
-        tops = [cum[j][c] * (1 - f) + cum[min(j + 1, len(xs) - 1)][c] * f
-                for c in range(n_c)]
-        cols.append({"x": round(x, 4), "tops": [round(t, 5) for t in tops]})
+        live = [c for c in range(n_c)
+                if ys[c][j] * (1 - f) + ys[c][j1] * f > 0.25]
+        cols.append({"x": round(x, 4),
+                     "top": round(cum[j] * (1 - f) + cum[j1] * f, 5),
+                     "band": live[-1] if live else 0})
         x += STEP
 
     rnd = random.Random(2014)
     bands = []
-    for c, lab in enumerate(labels):
+    for c, (lab, kind) in enumerate(zip(labels, kinds)):
         y, m = map(int, lab.split("-"))
-        r, g, b = hex_rgb(YEAR_COLOURS[y])
-        if y == 2026:  # volcanic months: charcoal, scoria, ash, basalt
-            r, g, b = hex_rgb(["#2a2a2e", "#4b3530", "#5d5853", "#232529",
-                               "#6a3a2a", "#3a3836", "#4e4a47", "#1f2024",
-                               "#5a2f25", "#454240", "#2e2b2c"][m - 1])
-        h, l, s = colorsys.rgb_to_hls(r, g, b)
-        l = min(max(l * (1 + (0.09 if m % 2 else -0.07) + rnd.uniform(-0.05, 0.05)), 0), 1)
-        r, g, b = colorsys.hls_to_rgb(h, l, s)
-        glow = 0.0
-        if y == 2026:
-            glow = 0.15 + 0.85 * max(m - 2, 0) / 9
-        thick = max(cols[k]["tops"][c] - (cols[k]["tops"][c - 1] if c else 0)
-                    for k in range(len(cols)))
-        bands.append({"label": lab, "rgb": [r, g, b], "glow": glow,
-                      "max_thick": thick})
+        glow = 0.15 + 0.85 * max(m - 2, 0) / 10 if y == 2026 else 0.0
+        bands.append({"label": lab, "kind": kind,
+                      "rgb": list(colour(kind, y, m, rnd)), "glow": glow})
 
     tags = []
     for name, day in TAGS:
         x = x_of(datetime.fromisoformat(day))
         k = min(range(len(cols)), key=lambda i: abs(cols[i]["x"] - x))
         x = min(x, cols[-1]["x"])
-        tags.append({"name": name, "x": x, "top": cols[k]["tops"][-1]})
+        tags.append({"name": name, "x": x, "top": cols[k]["top"]})
 
     years_x = {y: x_of(datetime(y, 1, 1)) for y in range(2015, 2027)}
     xmap = []
@@ -154,6 +183,13 @@ def main():
         "lines_now": int(round(sum(ys[c][-1] for c in range(n_c)))),
         "locales": locales[-1][1],
     }
+    # the legend: every kind's name, a colour from its rock, its lines now
+    legend = []
+    for kind, name, _, _ in KINDS:
+        own = [c for c in range(n_c) if kinds[c] == kind]
+        big = max(own, key=lambda c: ys[c][-1] if labels[c] < "2026" else 0)
+        legend.append({"kind": kind, "name": name, "rgb": bands[big]["rgb"],
+                       "lines": int(sum(ys[c][-1] for c in own))})
     print("stats", stats)
 
     json.dump({"cols": cols, "bands": bands, "tags": tags,
@@ -162,10 +198,10 @@ def main():
                "ts": [t.timestamp() for t in ts], "sample_x": xs, "ym": ym,
                "born_x": born_x, "end_x": end_x,
                "authors": order, "commits": commit_xy, "locales": locales,
-               "stats": stats},
+               "stats": stats, "legend": legend},
               open("scene_data.json", "w"))
     print(len(cols), "columns,", n_c, "bands, x", round(x0, 2), "->",
-          round(x1, 2), "max top", round(max(c["tops"][-1] for c in cols), 2))
+          round(x1, 2), "max top", round(max(c["top"] for c in cols), 2))
 
 
 if __name__ == "__main__":

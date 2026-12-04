@@ -205,6 +205,9 @@ STATS = DATA.get("stats", {})
 
 def cards():
     s = STATS
+    kinds = {k["kind"]: k for k in DATA.get("legend", [])}
+    chips = [(tuple(int(255 * v) for v in k["rgb"]), k["name"])
+             for k in kinds.values()]
     return [
         (1.5, 7.0, "centre", "QtPass", "twelve years in stone"),
         (7.5, 11.2, "lower", "2014", "first commit, 30 July"),
@@ -212,14 +215,18 @@ def cards():
          f"v1.0.0 · {s.get('commits_2015', 984):,} commits that year"),
         (20.0, 26.5, "lower", "2016 – 2020",
          "steady layers · 22 to 36 languages"),
+        (27.2, 32.8, "lower", "what the rock is made of", chips),
         (33.5, 39.5, "lower", "2021 – 2025", "the quiet years"),
         (42.0, 48.0, "lower", "2026",
          f"{s.get('commits_2026', 2305):,} commits · "
          f"{s.get('share_2026', 44)}% of all history"),
         (53.0, 60.0, "lower", "the past, rewritten",
          f"{s.get('replaced_pct', 61)}% of the older code replaced this year"),
+        (61.5, 68.0, "lower", "held by tests",
+         f"{kinds['tests']['lines']:,} lines of tests · "
+         f"{kinds['source']['lines']:,} lines of source"),
         (70.0, 77.0, "lower", "the present",
-         f"{s.get('lines_now', 72701):,} lines of code, still cooling"),
+         f"{s.get('lines_now', 72701):,} lines, still cooling"),
         (91.0, 103.5, "centre", "QtPass",
          f"{s.get('commits', 5246):,} commits · "
          f"{s.get('authors', 179)} contributors · "
