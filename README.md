@@ -57,6 +57,26 @@ python3 audio.py audio.wav
 the scene at frame 1; the per-frame geometry is driven by the script, not by
 the .blend.
 
+## The films
+
+Films about [QtPass](https://qtpass.org), each counted from its git history:
+
+- [QtPass strata](https://github.com/annejan/qtpass-strata): the history as a
+  canyon wall. Film: <https://youtu.be/1SwmYHVMlYA>
+- [QtPass city](https://github.com/annejan/qtpass-city): the tests as a city
+  at night. Film: <https://youtu.be/ubEiNRO2dns> (with Ukrainian titles:
+  <https://youtu.be/_q3vvii42FE>)
+- [QtPass orbits](https://github.com/annejan/qtpass-orbits): the classes as a
+  solar system. Film: <https://youtu.be/g7piAI_qoxE>
+- [QtPass, one world](https://github.com/annejan/qtpass-world): the three as
+  one place, on one clock. Film: <https://youtu.be/R2otmal-P-A>
+- QtPass 2.0, the party: everyone who made QtPass, as stars over that world.
+  It is coming with QtPass 2.0, made in qtpass-world.
+
+qtpass-world is becoming the home of all of them. The one-world film and the
+party will render from one repo, on shared parts. After QtPass 2.0 the three
+single films move in too, made again on the same engine.
+
 ## License
 
 [REUSE](https://reuse.software) compliant; `REUSE.toml` says which file is
